@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prompt Compactor — Editor de Prompts</title>
+    <meta name="description" content="Editor de prompts em Markdown que converte texto multilinha em uma única linha, preservando todo o conteúdo." />
+
+    <!-- CodeMirror 5: CSS base + tema dark Material Darker -->
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css"
+    />
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <!-- Cabeçalho com título e ações principais -->
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark">⟢</span>
+            <h1>Prompt Compactor</h1>
+        </div>
+
+        <div class="actions">
+            <!-- Seletor do modelo de destino — define qual tokenizador usar -->
+            <label class="model-select" title="Modelo de destino: define o tokenizador usado na contagem">
+                <span class="model-select-label">Modelo:</span>
+                <select id="modelSelect" aria-label="Modelo de destino">
+                    <option value="llama3">Llama 3.x (3.1 / 3.2 / 3.3)</option>
+                    <option value="gpt">GPT-4 / 3.5 (cl100k)</option>
+                    <option value="gpt4o">GPT-4o (o200k)</option>
+                    <option value="estimate">Estimativa rápida</option>
+                </select>
+            </label>
+
+            <!-- Toggle entre compactação simples e agressiva -->
+            <div class="mode-toggle" role="group" aria-label="Modo de compactação">
+                <button
+                    type="button"
+                    id="modeSimple"
+                    class="mode-btn active"
+                    aria-pressed="true"
+                    data-tooltip="Remove apenas quebras de linha e tabs, preservando todos os espaços e símbolos."
+                >
+                    Compactação simples
+                </button>
+                <button
+                    type="button"
+                    id="modeAggressive"
+                    class="mode-btn"
+                    aria-pressed="false"
+                    data-tooltip="Faz a simples e ainda colapsa espaços repetidos, removendo bordas."
+                >
+                    Compactação agressiva
+                </button>
+            </div>
+
+            <button type="button" id="clearBtn" class="btn btn-ghost" title="Limpar ambos os campos">
+                Limpar
+            </button>
+        </div>
+    </header>
+
+    <!-- Área principal: dois painéis lado a lado -->
+    <main class="workspace">
+        <!-- Painel esquerdo: editor Markdown -->
+        <section class="panel" aria-labelledby="inputLabel">
+            <div class="panel-header">
+                <h2 id="inputLabel">Entrada (Markdown)</h2>
+                <span class="counter" id="inputCounter">0 caracteres</span>
+            </div>
+
+            <textarea
+                id="input"
+                class="editor"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="Escreva ou cole seu prompt aqui...&#10;Suporta múltiplas linhas, Markdown e qualquer caractere especial."
+            ></textarea>
+
+            <!-- Botão para expandir o editor em tela cheia -->
+            <div class="panel-footer panel-footer-input">
+                <button
+                    type="button"
+                    id="expandBtn"
+                    class="btn btn-ghost expand-btn"
+                    aria-pressed="false"
+                    title="Expandir editor em tela cheia (Esc para sair)"
+                >
+                    <span class="expand-icon" aria-hidden="true">⛶</span>
+                    <span class="expand-label">Expandir</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Painel direito: resultado processado em linha única -->
+        <section class="panel" aria-labelledby="outputLabel">
+            <div class="panel-header">
+                <h2 id="outputLabel">Saída (linha única)</h2>
+                <span class="counter" id="outputCounter">0 caracteres</span>
+            </div>
+
+            <textarea
+                id="output"
+                class="editor editor-output"
+                readonly
+                spellcheck="false"
+                placeholder="O resultado aparecerá aqui automaticamente."
+            ></textarea>
+
+            <div class="panel-footer">
+                <button type="button" id="copyBtn" class="btn btn-primary">
+                    Copiar resultado
+                </button>
+                <span id="copyFeedback" class="copy-feedback" aria-live="polite"></span>
+            </div>
+        </section>
+    </main>
+
+    <!-- Rodapé com dicas de atalhos -->
+    <footer class="hints">
+        <kbd>Ctrl</kbd> + <kbd>S</kbd> copia o resultado · <kbd>Tab</kbd> insere tabulação no editor
+    </footer>
+
+    <!-- CodeMirror 5: core + addons + modos para fences ``` -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+
+    <!-- Addons úteis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/mode/overlay.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+
+    <!-- Modos: markdown + linguagens comuns dentro de fences -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/shell/shell.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml/yaml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
+
+    <script src="script.js"></script>
+</body>
+</html>
